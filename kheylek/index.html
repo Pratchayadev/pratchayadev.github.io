@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1d3557">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="คีย์เลข">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<title>สมุดคีย์เลข</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=Noto+Sans+Thai:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: เครื่องมือส่วนตัว เงียบ ชัด ใช้มือเดียวได้
+   IDEA: สมุดโพยกระดาษ + เครื่องคิดเลขตั้งโต๊ะ
+   PICTURE: จอเลขใหญ่และแป้นกดใหญ่ คือภาพหลักของหน้าคีย์ / ตัวเลขใหญ่คือภาพหลักของหน้าสรุป
+   COLOUR and TYPE: ขาว หมึกดำ แดงชาด #d7263d เน้น น้ำเงินเข้มแถบหัว / Chakra Petch ตัวเลข Noto Sans Thai ข้อความ
+   LAYOUT: คอลัมน์เดียวกว้างไม่เกิน 600px แท็บติดด้านบน แผ่นรายละเอียดเลื่อนขึ้นจากล่าง */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1115);--ink:light-dark(#16181d,#eef0f4);--mut:light-dark(#646a75,#9aa1ad);--line:light-dark(#e3e5ea,#262a33);--soft:light-dark(#f3f4f7,#181b22);--key:light-dark(#f3f4f7,#1c2029);--head:light-dark(#1d3557,#121a2b);--red:#d7263d;--ok:light-dark(#0b7a43,#3ccf86);--okbg:light-dark(#e7f6ee,#10261b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Noto Sans Thai",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+.num,.disp,.kp button,.big{font-family:"Chakra Petch","Noto Sans Thai",monospace;font-variant-numeric:tabular-nums}
+header{background:var(--head);color:#fff;padding:calc(12px + env(safe-area-inset-top)) max(4vw,12px,env(safe-area-inset-right)) 0;position:sticky;top:0;z-index:5}
+.hrow{display:flex;gap:8px;align-items:center;max-width:600px;margin:0 auto}
+h1{font-size:19px;margin:0;flex:1;line-height:1.2}
+select,input,textarea,button{font:inherit;font-size:16px;color:inherit}
+.hrow select{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);color:#fff;border-radius:10px;padding:8px 10px;min-height:44px;max-width:50vw}
+.hrow select option{color:#000}
+.ib{min-width:44px;min-height:44px;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:transparent;color:#fff;font-size:22px;cursor:pointer}
+nav{display:flex;max-width:600px;margin:8px auto 0}
+nav button{flex:1;background:none;border:0;color:rgba(255,255,255,.7);padding:8px 2px 10px;border-bottom:3px solid transparent;cursor:pointer;min-height:44px;font-weight:600;font-size:15px;white-space:nowrap}
+nav button[aria-selected=true]{color:#fff;border-color:var(--red)}
+main{max-width:600px;margin:0 auto;padding:14px max(4vw,12px) calc(48px + env(safe-area-inset-bottom))}
+.sheet{padding-bottom:calc(22px + env(safe-area-inset-bottom))!important}
+.filebtn{position:relative;overflow:hidden}.filebtn input{position:absolute;inset:0;opacity:0;cursor:pointer;font-size:0}
+.note{font-size:13px;color:var(--mut);margin:6px 0}
+.warn{background:light-dark(#fff3f4,#2a1418);border:1px solid var(--red);border-radius:10px;padding:8px 12px;font-size:14px;margin-bottom:12px}
+.lock{background:var(--soft);border-radius:12px;padding:10px 14px;font-size:14px;margin-bottom:12px}
+.tk-head{display:flex;gap:8px;align-items:center;margin-bottom:10px}
+.tk-head input{flex:1;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;background:none;min-height:48px;font-weight:600}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--soft);border-radius:12px;padding:4px;gap:4px}
+.seg button{border:0;background:none;border-radius:9px;min-height:44px;font-weight:600;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--bg);box-shadow:0 1px 3px rgba(0,0,0,.15);color:var(--red)}
+.disp{margin:10px 0;border:2px solid var(--line);border-radius:16px;padding:4px 12px;display:flex;justify-content:center;gap:10px;cursor:pointer}
+.disp span{width:clamp(50px,16vw,74px);text-align:center;font-size:clamp(48px,15vw,70px);font-weight:700;line-height:1.15;border-bottom:3px solid var(--line)}
+.disp.on{border-color:var(--red)}.disp.on span.cur{border-color:var(--red)}
+.amts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.amt{border:1.5px solid var(--line);border-radius:12px;padding:6px 12px;cursor:pointer;background:none;text-align:left;min-height:58px}
+.amt small{display:block;color:var(--mut);font-size:13px}
+.amt b{font-size:24px}
+.amt.on{border-color:var(--red);box-shadow:0 0 0 1px var(--red) inset}
+.opts{display:flex;gap:8px;margin:10px 0;align-items:center;justify-content:space-between}
+.chip{border:1.5px solid var(--line);border-radius:999px;padding:8px 14px;background:none;cursor:pointer;min-height:44px;white-space:nowrap;font-weight:600}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin:8px 0}
+.chips .chip{min-height:38px;padding:6px 12px;font-size:14px;flex:none}
+.kp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.kp button{min-height:58px;border:0;border-radius:14px;background:var(--key);font-size:28px;font-weight:700;cursor:pointer;touch-action:manipulation}
+.kp button:active{transform:scale(.97)}
+.kp .sv{background:var(--ink);color:var(--bg);font-size:19px;font-family:"Noto Sans Thai",sans-serif}
+.kp .bk{font-size:22px}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.msg{min-height:22px;font-size:14px;color:var(--mut);text-align:center;margin:8px 0}
+.msg.err{color:var(--red)}
+h2{font-size:17px;margin:22px 0 8px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+h2 small{font-weight:400;color:var(--mut);font-size:14px}
+.list{list-style:none;padding:0;margin:0;border-top:1px solid var(--line)}
+.list li{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}
+.list .n{font-size:22px;font-weight:700;min-width:2.6em}
+.list .d{flex:1;font-size:14px;color:var(--mut);line-height:1.35}
+.list .d b{color:var(--ink);font-weight:600}
+.list .v{font-family:"Chakra Petch",monospace;font-weight:700;white-space:nowrap}
+.x{min-width:44px;min-height:44px;border:0;background:none;color:var(--mut);font-size:20px;cursor:pointer;border-radius:10px}
+.x:hover{color:var(--red)}
+.savebar{position:sticky;bottom:10px;margin-top:14px}
+.savebar button{width:100%;min-height:56px;border:0;border-radius:14px;background:var(--red);color:#fff;font-weight:700;font-size:17px;cursor:pointer;box-shadow:0 4px 14px rgba(215,38,61,.3)}
+.savebar button:disabled{opacity:.4;box-shadow:none;cursor:default}
+.tot{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:4px 0 10px}
+.big{font-size:clamp(38px,11vw,54px);font-weight:700;line-height:1.05}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0}
+.stat{background:var(--soft);border-radius:12px;padding:8px 12px;border:0;text-align:left}
+button.stat{cursor:pointer}
+.stat small{display:block;font-size:13px;color:var(--mut)}
+.stat b{font-size:24px;font-family:"Chakra Petch",monospace}
+.stat.win b{color:var(--ok)}
+table{width:100%;border-collapse:collapse;margin-top:6px}
+th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+th{font-size:13px;color:var(--mut);font-weight:600}
+td.r,th.r{text-align:right;white-space:nowrap}
+td .num{font-size:19px;font-weight:700}
+tr.w td{background:var(--okbg)}
+.bar{height:4px;background:var(--red);border-radius:2px;margin-top:3px;opacity:.8;margin-left:auto}
+.field{display:block;margin:8px 0}
+.field span{display:block;font-size:14px;color:var(--mut);margin-bottom:4px}
+.field input,.field select,textarea,.inp{width:100%;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--bg);min-height:48px}
+.field input.num{font-size:26px;letter-spacing:.12em}
+.row2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.res{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+.res div{background:var(--soft);border-radius:12px;padding:8px 10px}
+.res small{display:block;font-size:13px;color:var(--mut)}
+.res b{font-size:26px;font-family:"Chakra Petch",monospace}
+.btn{border:1.5px solid var(--ink);background:none;border-radius:12px;padding:10px 16px;min-height:44px;cursor:pointer;font-weight:600}
+.btn.p{background:var(--ink);color:var(--bg)}
+.btn.r{background:var(--red);border-color:var(--red);color:#fff}
+.btn.dg{border-color:var(--red);color:var(--red)}
+.btn:disabled{opacity:.4;cursor:default}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+textarea{min-height:100px;font-size:13px;font-family:monospace}
+.tcard{display:flex;gap:10px;align-items:center;padding:11px 4px;border-bottom:1px solid var(--line);cursor:pointer;background:none;border-left:0;border-right:0;border-top:0;width:100%;text-align:left}
+.tcard .nm{font-weight:700;font-size:16px}
+.tcard .meta{font-size:13px;color:var(--mut)}
+.tcard .amt2{margin-left:auto;text-align:right;white-space:nowrap}
+.tcard .amt2 b{font-family:"Chakra Petch",monospace;font-size:18px;display:block}
+.badge{display:inline-block;font-size:12px;font-weight:600;border-radius:999px;padding:1px 8px;margin-left:6px;vertical-align:2px;background:var(--soft);color:var(--mut)}
+.badge.win{background:var(--okbg);color:var(--ok)}
+.badge.cx{background:light-dark(#fde8eb,#2a1418);color:var(--red)}
+.cx .nm,.cx .amt2 b{text-decoration:line-through;opacity:.6}
+.cfg{border:1.5px solid var(--line);border-radius:14px;padding:6px 12px 2px;margin-bottom:10px}
+.cfg h3{font-size:16px;margin:4px 0 0}
+.cfg .row3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.cfg .field span{font-size:13px}
+.empty{color:var(--mut);text-align:center;padding:24px 8px;font-size:15px;display:block}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;justify-content:center;z-index:9}
+.modal.open{display:flex}
+.sheet{background:var(--bg);width:100%;max-width:600px;border-radius:18px 18px 0 0;padding:16px max(4vw,14px) 22px;max-height:92vh;overflow-y:auto}
+.sheet h3{margin:0 0 4px;font-size:19px}
+.shot{width:100%;border-radius:10px;border:1px solid var(--line);margin-top:8px}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){.kp button:active{transform:none}}
+@media(max-width:380px){nav button{font-size:14px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="hrow">
+    <h1>สมุดคีย์เลข</h1>
+    <select id="round" aria-label="เลือกงวด"></select>
+    <button class="ib" id="addRound" aria-label="เพิ่มงวดใหม่">+</button>
+  </div>
+  <nav role="tablist">
+    <button role="tab" data-v="key" aria-selected="true">คีย์โพย</button>
+    <button role="tab" data-v="tix" aria-selected="false">โพย</button>
+    <button role="tab" data-v="chk" aria-selected="false">ตรวจผล</button>
+    <button role="tab" data-v="dash" aria-selected="false">สรุป</button>
+    <button role="tab" data-v="set" aria-selected="false">ตั้งค่า</button>
+  </nav>
+</header>
+<main>
+  <div class="warn" id="warn" hidden></div>
+
+  <section id="v-key">
+    <div class="lock" id="keyLock" hidden>งวดนี้ตรวจผลแล้ว จึงเพิ่มหรือแก้ไขโพยไม่ได้ ถ้าต้องการแก้ ให้ไปที่แท็บ "ตรวจผล" แล้วกด "ยกเลิกการตรวจ"</div>
+    <div id="editor">
+      <div class="tk-head">
+        <input id="tkName" placeholder="ชื่อโพย" maxlength="40" autocomplete="off" aria-label="ชื่อโพย">
+        <button class="btn" id="cancelEdit" hidden>ยกเลิกแก้ไข</button>
+      </div>
+      <div class="note" id="editNote" hidden></div>
+      <div class="seg" id="mode">
+        <button data-m="2" aria-pressed="true">2 ตัว</button>
+        <button data-m="3" aria-pressed="false">3 ตัว</button>
+        <button data-m="1" aria-pressed="false">วิ่ง</button>
+      </div>
+      <div class="disp on" id="disp" role="button" aria-label="ช่องใส่เลข"></div>
+      <div class="amts" id="amts"></div>
+      <div class="opts">
+        <button class="chip" id="rev" aria-pressed="false">กลับเลข</button>
+        <span class="note" id="preview"></span>
+      </div>
+      <div class="kp" id="kp"></div>
+      <div class="msg" id="msg" aria-live="polite"></div>
+      <h2>รายการในโพยนี้ <small id="draftSum"></small></h2>
+      <ul class="list" id="draft"></ul>
+      <div class="savebar"><button id="saveTk" disabled>บันทึกโพย</button></div>
+    </div>
+  </section>
+
+  <section id="v-tix" hidden>
+    <input class="inp" id="tq" placeholder="ค้นหาชื่อโพยหรือเลข" autocomplete="off">
+    <div class="chips" id="tf"></div>
+    <div id="tlist"></div>
+  </section>
+
+  <section id="v-chk" hidden>
+    <p class="note">ใส่ผลที่ออกของงวดนี้ แล้วกด "ตรวจผล" ระบบจะคำนวณรางวัลทุกโพยและล็อกโพยไม่ให้แก้ไข</p>
+    <div class="row2">
+      <label class="field"><span>รางวัลที่ 1 (6 หลัก)</span><input class="num" id="r1" inputmode="numeric" maxlength="6" autocomplete="off"></label>
+      <label class="field"><span>2 ตัวล่าง</span><input class="num" id="r2" inputmode="numeric" maxlength="2" autocomplete="off"></label>
+    </div>
+    <div class="res" id="resBox"></div>
+    <div class="btns"><button class="btn r" id="doChk">ตรวจผล</button><button class="btn" id="unChk" hidden>ยกเลิกการตรวจ</button></div>
+    <div id="chkOut"></div>
+  </section>
+
+  <section id="v-dash" hidden>
+    <div class="tot"><span class="big" id="dBuy">0</span><span class="note">ยอดซื้อรวมงวดนี้ (บาท)</span></div>
+    <div class="stats" id="dStats"></div>
+    <h2>ยอดซื้อแยกประเภท</h2>
+    <table><thead><tr><th>ประเภท</th><th class="r">จำนวน</th><th class="r">ยอดซื้อ</th><th class="r">รางวัล</th></tr></thead><tbody id="dTypes"></tbody></table>
+    <h2>อันดับเลขที่ถูกซื้อมากที่สุด</h2>
+    <div class="chips" id="rkT"></div>
+    <table><thead><tr><th>#</th><th>เลข</th><th class="r">จำนวน</th><th class="r">ยอดซื้อ</th><th class="r">โพย</th></tr></thead><tbody id="rk"></tbody></table>
+    <div class="empty" id="rkE" hidden>ยังไม่มีเลขในประเภทนี้</div>
+    <div class="btns"><button class="btn" id="rkMore" hidden>ดูทั้งหมด</button></div>
+  </section>
+
+  <section id="v-set" hidden>
+    <h2>ราคาและอัตราจ่าย <small id="setFor"></small></h2>
+    <p class="note">หน่วย "ตัว": ราคาซื้อ = จำนวนตัว × ราคาต่อตัว และรางวัล = จำนวนตัว × อัตราจ่าย · หน่วย "บาท": ราคาซื้อ = จำนวนบาท และรางวัล = จำนวนบาท × อัตราจ่าย · ค่าที่แก้จะใช้กับงวดที่เลือกอยู่และงวดใหม่ต่อจากนี้</p>
+    <div id="cfgBox"></div>
+    <h2>สำรองข้อมูล</h2>
+    <div class="btns">
+      <button class="btn p" id="dlJson">บันทึกไฟล์สำรอง (.json)</button>
+      <button class="btn" id="dlCsv">ส่งออกงวดนี้ (.csv)</button>
+      <button class="btn" id="cpJson">คัดลอกข้อมูลสำรอง</button>
+    </div>
+    <p class="note" id="lastBk"></p>
+    <h2>นำเข้าข้อมูล</h2>
+    <p class="note">เลือกไฟล์สำรอง (.json) หรือวางข้อความสำรองลงในช่อง ใช้ย้ายข้อมูลจากสมุดคีย์เลขเวอร์ชันเดิมใน Claude ได้ด้วย: เปิดเวอร์ชันเดิม ไปที่ ตั้งค่า แล้วกด "คัดลอกข้อมูลสำรอง" จากนั้นมาวางที่นี่ ข้อมูลจะรวมกับของเดิม โพยที่มีอยู่แล้วจะไม่ซ้ำ</p>
+    <div class="btns"><label class="btn filebtn">เลือกไฟล์สำรอง…<input type="file" id="impFile" accept=".json,application/json,text/plain"></label></div>
+    <textarea id="imp" placeholder="หรือวางข้อมูลสำรองที่นี่"></textarea>
+    <div class="btns"><button class="btn" id="doImp">นำเข้า (รวมกับข้อมูลเดิม)</button></div>
+    <h2>จัดการงวด</h2>
+    <div class="btns"><button class="btn dg" id="delRound">ลบงวดนี้</button></div>
+    <p class="note" id="store"></p>
+  </section>
+</main>
+
+<div class="modal" id="tkModal"><div class="sheet" id="tkSheet"></div></div>
+<div class="modal" id="modal"><div class="sheet">
+  <h3 id="mT"></h3><p class="note" id="mB"></p>
+  <label class="field" id="mF" hidden><span>วันที่งวด</span><input type="date" id="mDate"></label>
+  <div class="btns"><button class="btn p" id="mOk">ตกลง</button><button class="btn" id="mNo">ยกเลิก</button></div>
+</div></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=n=>Number(n||0).toLocaleString('th-TH',{maximumFractionDigits:2});
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const clone=o=>JSON.parse(JSON.stringify(o));
+const LBL={'2top':'2 ตัวบน','2bot':'2 ตัวล่าง','3top':'3 ตัวบน','3tod':'3 ตัวโต๊ด','1top':'วิ่งบน','1bot':'วิ่งล่าง'};
+const ORDER=['2top','2bot','3top','3tod','1top','1bot'];
+const MODES={2:[['2top','บน'],['2bot','ล่าง']],3:[['3top','บน'],['3tod','โต๊ด']],1:[['1top','วิ่งบน'],['1bot','วิ่งล่าง']]};
+const DEF_CFG={'2top':{u:'ตัว',p:12,r:900},'2bot':{u:'ตัว',p:12,r:900},'3top':{u:'บาท',p:1,r:1000},'3tod':{u:'บาท',p:1,r:150},'1top':{u:'บาท',p:1,r:3},'1bot':{u:'บาท',p:1,r:4}};
+const pad=n=>String(n).padStart(2,'0');
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const thDate=s=>{const [y,m,d]=String(s).split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'2-digit'})};
+const thTime=ts=>new Date(ts).toLocaleString('th-TH',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+const perms=n=>{if(n.length<2)return[n];const out=new Set();const go=(p,r)=>{if(!r.length){out.add(p);return}for(let i=0;i<r.length;i++)go(p+r[i],r.slice(0,i)+r.slice(i+1))};go('',n);return[...out]};
+const srt=n=>n.split('').sort().join('');
+
+let rounds={}, meta={cfg:clone(DEF_CFG),cur:null}, view='key';
+let mode=2, num='', target='num', rev=false, amts={1:['',''],2:['',''],3:['','']};
+let draft={id:null,name:'',lines:[]}, tFilter='all', rkType='2top', rkAll=false, openTk=null;
+try{const s=JSON.parse(localStorage.getItem('kl-ui2')||'{}');if(s.mode)mode=s.mode;if(s.amts)amts=s.amts;if(s.draft)draft=s.draft}catch(e){}
+const saveUi=()=>{try{localStorage.setItem('kl-ui2',JSON.stringify({mode,amts,draft}))}catch(e){}};
+
+/* ---------- money ---------- */
+const R=()=>rounds[meta.cur];
+const C=r=>{const c=(r&&r.cfg)||meta.cfg;const o={};for(const t of ORDER)o[t]={...DEF_CFG[t],...(c[t]||{})};return o};
+const cost=(l,c)=>c[l.t].u==='ตัว'?l.q*c[l.t].p:l.q;
+const unit=(t,c)=>c[t].u;
+function winner(r){
+  if(!r.checked)return null;
+  const t3=r.r1.slice(3),t2=r.r1.slice(4),b2=r.r2;
+  return l=>({'3top':l.n===t3,'3tod':srt(l.n)===srt(t3),'2top':l.n===t2,'2bot':l.n===b2,'1top':t3.includes(l.n),'1bot':b2.includes(l.n)})[l.t];
+}
+function tkCalc(tk,r){
+  const c=C(r),w=winner(r);let buy=0,prize=0;const wins=[];
+  for(const l of tk.lines){buy+=cost(l,c);if(w&&!tk.cx&&w(l)){const p=l.q*c[l.t].r;prize+=p;wins.push({...l,p})}}
+  return {buy,prize,wins,status:tk.cx?'cx':!r.checked?'wait':prize>0?'win':'lose'};
+}
+const ST={cx:['ยกเลิก','cx'],wait:['รอผล',''],win:['ถูกรางวัล','win'],lose:['ไม่ถูก','']};
+
+/* ---------- storage ---------- */
+const online=false;
+function localSave(){
+  try{localStorage.setItem('kl-data',JSON.stringify({rounds,meta}));return true}
+  catch(e){warn('บันทึกลงเครื่องไม่สำเร็จ พื้นที่อาจเต็ม ลองบันทึกไฟล์สำรองแล้วลบงวดเก่าที่ไม่ใช้');return false}
+}
+function localLoad(){try{const d=JSON.parse(localStorage.getItem('kl-data')||'null');if(d){for(const [k,v] of Object.entries(d.rounds||{}))rounds[k]=migrate(v);if(d.meta)meta={cfg:{...clone(DEF_CFG),...(d.meta.cfg||{})},cur:d.meta.cur}}}catch(e){warn('อ่านข้อมูลในเครื่องไม่ได้ ลองนำเข้าจากไฟล์สำรอง')}}
+let saveT=null;
+function persist(){clearTimeout(saveT);saveT=setTimeout(localSave,150)}
+addEventListener('pagehide',()=>{clearTimeout(saveT);localSave()});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){clearTimeout(saveT);localSave()}});
+function warn(t){const w=$('#warn');w.textContent=t;w.hidden=!t}
+function migrate(r){
+  r=clone(r);
+  if(!Array.isArray(r.tickets)){
+    r.tickets=[];const by={};
+    for(const e of r.entries||[]){if(!by[e.g]){by[e.g]={id:e.g,name:e.m||'โพยเดิม',ts:e.ts||0,cx:false,lines:[]};r.tickets.push(by[e.g])}by[e.g].lines.push({i:e.i,n:e.n,t:e.t,q:e.a})}
+    delete r.entries;
+  }
+  r.r1=r.r1||'';r.r2=r.r2||'';r.checked=!!r.checked&&r.r1.length===6&&r.r2.length===2;
+  return r;
+}
+const LBK='kl-lastbackup';
+const markBackup=()=>{try{localStorage.setItem(LBK,String(Date.now()))}catch(e){}};
+function backupAge(){const t=Number(localStorage.getItem(LBK)||0);return t?Math.floor((Date.now()-t)/864e5):null}
+function initStore(){
+  localLoad();ensureRound(true);render();
+  try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+  const has=Object.values(rounds).some(r=>r.tickets.length),age=backupAge();
+  if(has&&(age===null||age>=7))warn(age===null?'ข้อมูลเก็บอยู่ในเครื่องนี้เท่านั้น ยังไม่เคยสำรอง ไปที่ ตั้งค่า แล้วกด "บันทึกไฟล์สำรอง"':'สำรองข้อมูลล่าสุดเมื่อ '+age+' วันก่อน ไปที่ ตั้งค่า แล้วกด "บันทึกไฟล์สำรอง"');
+}
+function newRound(d){const id='r'+d.replace(/-/g,'');if(!rounds[id]){rounds[id]={date:d,tickets:[],r1:'',r2:'',checked:false,cfg:clone(meta.cfg)};persist(id)}return id}
+function ensureRound(canCreate){
+  if(!Object.keys(rounds).length){if(!canCreate)return;meta.cur=newRound(today());persist('meta')}
+  if(!rounds[meta.cur])meta.cur=Object.keys(rounds).sort((a,b)=>rounds[b].date.localeCompare(rounds[a].date))[0];
+}
+
+/* ---------- editor ---------- */
+function drawKey(){
+  const r=R(),locked=r.checked;
+  $('#keyLock').hidden=!locked;$('#editor').hidden=locked;
+  if(locked)return;
+  const c=C(r);
+  if(document.activeElement!==$('#tkName'))$('#tkName').value=draft.name;
+  $('#tkName').placeholder='ชื่อโพย (ถ้าไม่ใส่จะเป็น "โพย '+(r.tickets.length+1)+'")';
+  $('#cancelEdit').hidden=!draft.id;
+  $('#editNote').hidden=!draft.id;$('#editNote').textContent=draft.id?'กำลังแก้ไขโพยเดิม กด "บันทึกการแก้ไข" เมื่อเสร็จ':'';
+  document.querySelectorAll('#mode button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m==mode));
+  const d=$('#disp');d.classList.toggle('on',target==='num');
+  d.innerHTML=Array.from({length:mode},(_,i)=>`<span class="${i===num.length?'cur':''}">${esc(num[i]||'')}</span>`).join('');
+  $('#amts').innerHTML=MODES[mode].map(([t,l],i)=>`<button class="amt${target==='a'+i?' on':''}" data-a="${i}"><small>${l} (${unit(t,c)})</small><b class="num">${amts[mode][i]?fmt(amts[mode][i]):'–'}</b></button>`).join('');
+  $('#rev').setAttribute('aria-pressed',rev);$('#rev').hidden=mode==1;
+  const ns=num.length===mode?(rev?perms(num):[num]):null;
+  let pv=0;if(ns)MODES[mode].forEach(([t],i)=>{const q=Number(amts[mode][i]);if(q)pv+=(t==='3tod'?1:ns.length)*cost({t,q},c)});
+  $('#preview').textContent=pv?'ราคา '+fmt(pv)+' บาท':'';
+  drawDraft();
+}
+function press(k){
+  if(k==='add')return addLines();
+  if(target==='num'){
+    if(k==='bk')num=num.slice(0,-1);else if(num.length<mode)num+=k;
+    if(num.length===mode&&k!=='bk'&&!amts[mode].some(Number))target='a0';
+  }else{
+    const i=+target.slice(1);let v=amts[mode][i];
+    if(k==='bk')v=v.slice(0,-1);else if(v.length<7)v=(v==='0'?'':v)+k;
+    amts[mode][i]=v;saveUi();
+  }
+  drawKey();
+}
+function addLines(){
+  const m=$('#msg');m.className='msg';
+  if(num.length!==mode){m.textContent='ใส่เลขให้ครบ '+mode+' หลักก่อน';m.className='msg err';target='num';drawKey();return}
+  let added=0;
+  MODES[mode].forEach(([t],i)=>{const q=Number(amts[mode][i]);if(!q)return;
+    const ns=rev&&t!=='3tod'?perms(num):[num];
+    for(const n of ns){const ex=draft.lines.find(l=>l.t===t&&(t==='3tod'?srt(l.n)===srt(n):l.n===n));if(ex)ex.q+=q;else draft.lines.push({i:uid(),n,t,q});added++}});
+  if(!added){m.textContent='ใส่จำนวนอย่างน้อยหนึ่งช่อง';m.className='msg err';target='a0';drawKey();return}
+  m.textContent='เพิ่ม '+num+(rev&&mode>1?' (กลับ)':'')+' แล้ว';
+  try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}
+  num='';target='num';saveUi();drawKey();
+}
+function drawDraft(){
+  const c=C(R());let tot=0;
+  $('#draft').innerHTML=draft.lines.length?draft.lines.map(l=>{const v=cost(l,c);tot+=v;
+    return `<li><span class="n num">${esc(l.n)}</span><span class="d"><b>${LBL[l.t]}</b> ${fmt(l.q)} ${unit(l.t,c)}</span><span class="v">${fmt(v)}</span><button class="x" data-del="${esc(l.i)}" aria-label="ลบเลขนี้">✕</button></li>`}).join('')
+    :'<li class="empty">ยังไม่มีเลข กดเลข ใส่จำนวน แล้วกด "เพิ่ม"</li>';
+  $('#draftSum').textContent=draft.lines.length?draft.lines.length+' รายการ · '+fmt(tot)+' บาท':'';
+  const b=$('#saveTk');b.disabled=!draft.lines.length;
+  b.textContent=(draft.id?'บันทึกการแก้ไข':'บันทึกโพย')+(draft.lines.length?' · '+fmt(tot)+' บาท':'');
+}
+function saveTicket(){
+  const r=R();if(r.checked||!draft.lines.length)return;
+  const name=draft.name.trim()||'โพย '+(r.tickets.length+1);
+  if(draft.id){const tk=r.tickets.find(t=>t.id===draft.id);if(tk){tk.name=name;tk.lines=clone(draft.lines);tk.ed=Date.now()}}
+  else r.tickets.push({id:uid(),name,ts:Date.now(),cx:false,lines:clone(draft.lines)});
+  persist(meta.cur);
+  $('#msg').textContent='บันทึก "'+name+'" แล้ว';$('#msg').className='msg';
+  draft={id:null,name:'',lines:[]};num='';target='num';saveUi();drawKey();
+}
+
+/* ---------- tickets ---------- */
+function drawTix(){
+  const r=R(),q=$('#tq').value.trim().toLowerCase();
+  const all=r.tickets.map(t=>({t,c:tkCalc(t,r)}));
+  const cnt={all:all.length,wait:0,win:0,lose:0,cx:0};all.forEach(x=>cnt[x.c.status]++);
+  const F=[['all','ทั้งหมด'],['win','ถูกรางวัล'],['lose','ไม่ถูก'],['wait','รอผล'],['cx','ยกเลิก']];
+  $('#tf').innerHTML=F.filter(([k])=>k==='all'||cnt[k]||tFilter===k).map(([k,l])=>`<button class="chip" data-f="${k}" aria-pressed="${tFilter===k}">${l} ${cnt[k]}</button>`).join('');
+  const rows=all.filter(x=>(tFilter==='all'||x.c.status===tFilter)&&(!q||x.t.name.toLowerCase().includes(q)||x.t.lines.some(l=>l.n.includes(q)))).sort((a,b)=>b.t.ts-a.t.ts);
+  $('#tlist').innerHTML=rows.length?rows.map(({t,c})=>`<button class="tcard${t.cx?' cx':''}" data-tk="${esc(t.id)}"><div><div class="nm">${esc(t.name)}<span class="badge ${ST[c.status][1]}">${ST[c.status][0]}</span></div><div class="meta">${thTime(t.ts)} · ${t.lines.length} เลข</div></div><div class="amt2"><b>${fmt(c.buy)}</b><span class="meta">${c.status==='win'?'<span style="color:var(--ok)">รางวัล '+fmt(c.prize)+'</span>':'บาท'}</span></div></button>`).join('')
+    :`<span class="empty">${r.tickets.length?'ไม่พบโพยที่ค้นหา':'ยังไม่มีโพยในงวดนี้'}</span>`;
+}
+function showTk(id){
+  const r=R(),tk=r.tickets.find(t=>t.id===id);if(!tk)return;openTk=id;
+  const c=C(r),k=tkCalc(tk,r),wid=new Set(k.wins.map(x=>x.i));
+  const st=ST[k.status];
+  $('#tkSheet').innerHTML=`<h3>${esc(tk.name)}<span class="badge ${st[1]}">${st[0]}</span></h3>
+  <p class="note">งวด ${esc(thDate(r.date))} · บันทึก ${thTime(tk.ts)}${tk.ed?' · แก้ไข '+thTime(tk.ed):''}</p>
+  <table><thead><tr><th>เลข</th><th>ประเภท</th><th class="r">จำนวน</th><th class="r">ราคา</th>${r.checked?'<th class="r">รางวัล</th>':''}</tr></thead><tbody>
+  ${tk.lines.map(l=>`<tr class="${wid.has(l.i)?'w':''}"><td><span class="num">${esc(l.n)}</span></td><td>${LBL[l.t]}</td><td class="r">${fmt(l.q)} ${unit(l.t,c)}</td><td class="r">${fmt(cost(l,c))}</td>${r.checked?`<td class="r">${wid.has(l.i)?'<b style="color:var(--ok)">'+fmt(l.q*c[l.t].r)+'</b>':'–'}</td>`:''}</tr>`).join('')}
+  </tbody></table>
+  <div class="stats"><div class="stat"><small>ยอดซื้อ</small><b>${fmt(k.buy)}</b></div><div class="stat win"><small>รางวัลรวม</small><b>${r.checked&&!tk.cx?fmt(k.prize):'–'}</b></div></div>
+  ${k.wins.length?`<p class="note">ถูก ${k.wins.length} รายการ: ${k.wins.map(x=>esc(x.n)+' '+LBL[x.t]+' '+fmt(x.q)+' × '+fmt(c[x.t].r)).join(', ')}</p>`:''}
+  <div class="btns">
+    <button class="btn p" id="tkShot">บันทึกภาพโพย</button>
+    ${!r.checked&&!tk.cx?'<button class="btn" id="tkEdit">แก้ไข</button>':''}
+    ${!r.checked?`<button class="btn dg" id="tkCx">${tk.cx?'กู้คืนโพย':'ยกเลิกโพย'}</button>`:''}
+    <button class="btn" id="tkClose">ปิด</button>
+  </div>
+  ${r.checked?'<p class="note">งวดนี้ตรวจผลแล้ว โพยจึงถูกล็อก</p>':''}
+  <div id="shotOut"></div>`;
+  $('#tkModal').classList.add('open');
+}
+const closeTk=()=>{$('#tkModal').classList.remove('open');openTk=null};
+$('#tkModal').onclick=e=>{
+  if(e.target.id==='tkModal'||e.target.id==='tkClose')return closeTk();
+  const r=R(),tk=r.tickets.find(t=>t.id===openTk);if(!tk)return;
+  if(e.target.id==='tkEdit'){draft={id:tk.id,name:tk.name,lines:clone(tk.lines)};saveUi();closeTk();view='key';render();scrollTo(0,0)}
+  if(e.target.id==='tkCx'){if(tk.cx){tk.cx=false;persist(meta.cur);showTk(tk.id);render()}else ask('ยกเลิกโพย "'+tk.name+'" ?','โพยนี้จะไม่ถูกนับในยอดซื้อและรางวัล กู้คืนได้ภายหลัง',()=>{tk.cx=true;persist(meta.cur);showTk(tk.id);render()})}
+  if(e.target.id==='tkShot')shot(tk);
+};
+
+/* ---------- files ---------- */
+const mobile=matchMedia('(pointer:coarse)').matches;
+async function saveFile(name,data,type){
+  const blob=data instanceof Blob?data:new Blob([data],{type});
+  if(mobile&&navigator.canShare){
+    try{const f=new File([blob],name,{type});if(navigator.canShare({files:[f]})){await navigator.share({files:[f]});return 'ok'}}
+    catch(e){if(e&&e.name==='AbortError')return 'cancel'}
+  }
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),10000);return 'ok';
+}
+
+/* ---------- ticket image ---------- */
+async function shot(tk){
+  const r=R(),c=C(r),k=tkCalc(tk,r),wid=new Set(k.wins.map(x=>x.i));
+  try{await Promise.all(['700 30px "Chakra Petch"','400 20px "Noto Sans Thai"','700 20px "Noto Sans Thai"'].map(f=>document.fonts.load(f)))}catch(e){}
+  const W=600,rowH=44,top=150,H=top+tk.lines.length*rowH+(r.checked?190:120),S=2;
+  const cv=document.createElement('canvas');cv.width=W*S;cv.height=H*S;const x=cv.getContext('2d');x.scale(S,S);
+  const T='"Noto Sans Thai",sans-serif',N='"Chakra Petch","Noto Sans Thai",monospace';
+  x.fillStyle='#fff';x.fillRect(0,0,W,H);x.fillStyle='#1d3557';x.fillRect(0,0,W,90);
+  x.fillStyle='#fff';x.font='700 28px '+T;x.fillText(tk.name.slice(0,24),28,46);
+  x.font='400 17px '+T;x.fillStyle='rgba(255,255,255,.8)';x.fillText('งวด '+thDate(r.date)+' · '+thTime(tk.ts),28,74);
+  const st=ST[k.status][0];x.font='700 17px '+T;const sw=x.measureText(st).width+24;
+  x.fillStyle=k.status==='win'?'#0b7a43':k.status==='cx'?'#d7263d':'rgba(255,255,255,.22)';x.beginPath();x.roundRect?x.roundRect(W-28-sw,28,sw,34,17):x.rect(W-28-sw,28,sw,34);x.fill();x.fillStyle='#fff';x.fillText(st,W-28-sw+12,51);
+  const cx=r.checked?[28,110,300,410,W-28]:[28,130,0,400,W-28];
+  x.fillStyle='#646a75';x.font='600 15px '+T;x.fillText('เลข',cx[0],top-22);x.fillText('ประเภท',cx[1],top-22);x.textAlign='right';
+  if(r.checked){x.fillText('จำนวน',cx[2]+40,top-22);x.fillText('ราคา',cx[3]+20,top-22);x.fillText('รางวัล',cx[4],top-22)}else{x.fillText('จำนวน',cx[3],top-22);x.fillText('ราคา',cx[4],top-22)}
+  x.textAlign='left';x.strokeStyle='#16181d';x.lineWidth=2;x.beginPath();x.moveTo(28,top-10);x.lineTo(W-28,top-10);x.stroke();
+  tk.lines.forEach((l,i)=>{const y=top+i*rowH,hit=wid.has(l.i);
+    if(hit){x.fillStyle='#e7f6ee';x.fillRect(20,y-9,W-40,rowH)}
+    x.fillStyle=hit?'#0b7a43':'#16181d';x.font='700 25px '+N;x.fillText(l.n,cx[0],y+23);
+    x.fillStyle='#16181d';x.font='400 17px '+T;x.fillText(LBL[l.t],cx[1],y+22);x.textAlign='right';
+    if(r.checked){x.fillText(fmt(l.q)+' '+unit(l.t,c),cx[2]+40,y+22);x.fillText(fmt(cost(l,c)),cx[3]+20,y+22);x.font='700 17px '+T;x.fillStyle=hit?'#0b7a43':'#16181d';x.fillText(hit?fmt(l.q*c[l.t].r):'–',cx[4],y+22)}
+    else{x.fillText(fmt(l.q)+' '+unit(l.t,c),cx[3],y+22);x.fillText(fmt(cost(l,c)),cx[4],y+22)}
+    x.textAlign='left';x.strokeStyle='#e3e5ea';x.lineWidth=1;x.beginPath();x.moveTo(28,y+rowH-9);x.lineTo(W-28,y+rowH-9);x.stroke()});
+  let y=top+tk.lines.length*rowH+30;
+  const line=(a,b,big,col)=>{x.fillStyle='#646a75';x.font='400 17px '+T;x.fillText(a,28,y);x.textAlign='right';x.fillStyle=col||'#16181d';x.font='700 '+(big?30:21)+'px '+N;x.fillText(b,W-28,y);x.textAlign='left';y+=big?46:36};
+  line('ยอดซื้อรวม',fmt(k.buy)+' บาท',false);
+  if(r.checked){line('ผลออก','บน '+r.r1.slice(3)+' · ล่าง '+r.r2,false);line('รางวัลรวม',fmt(k.prize)+' บาท',true,k.prize?'#0b7a43':'#16181d')}
+  x.fillStyle='#9aa1ad';x.font='400 13px '+T;x.fillText('บันทึกจากสมุดคีย์เลข · ไม่มีการชำระเงินจริง',28,H-16);
+  const blob=await new Promise(res=>cv.toBlob(res,'image/png'));
+  const fname='poy-'+r.date+'-'+tk.name.replace(/[\\/:*?"<>|\s]+/g,'-')+'.png';
+  const out=$('#shotOut');
+  let res='';try{res=await saveFile(fname,blob,'image/png')}catch(e){}
+  out.innerHTML='<p class="note">'+(res==='ok'&&!mobile?'บันทึกภาพแล้ว · ':'')+'หรือกดค้างที่รูปแล้วเลือก "บันทึกรูปภาพ" (มือถือ) / คลิกขวา "บันทึกรูปภาพเป็น" (คอม)</p>';
+  const img=new Image();img.className='shot';img.alt='ภาพโพย';img.src=URL.createObjectURL(blob);out.appendChild(img);
+}
+
+/* ---------- check ---------- */
+function drawChk(){
+  const r=R();
+  for(const [id,k] of [['#r1','r1'],['#r2','r2']]){const el=$(id);if(document.activeElement!==el&&(r.checked||!el.value))el.value=r[k]||'';el.disabled=r.checked}
+  const v1=$('#r1').value,v2=$('#r2').value;
+  $('#resBox').innerHTML=[['3 ตัวบน',v1.length===6?v1.slice(3):''],['2 ตัวบน',v1.length===6?v1.slice(4):''],['2 ตัวล่าง',v2.length===2?v2:'']].map(([l,v])=>`<div><small>${l}</small><b>${esc(v||'–')}</b></div>`).join('');
+  $('#doChk').hidden=r.checked;$('#unChk').hidden=!r.checked;
+  if(!r.checked){$('#chkOut').innerHTML='';return}
+  const all=r.tickets.map(t=>({t,c:tkCalc(t,r)})).filter(x=>!x.t.cx);
+  const wins=all.filter(x=>x.c.prize>0).sort((a,b)=>b.c.prize-a.c.prize);
+  const prize=wins.reduce((s,x)=>s+x.c.prize,0);
+  $('#chkOut').innerHTML=`<div class="tot"><span class="big" style="color:var(--ok)">${fmt(prize)}</span><span class="note">รางวัลรวม (บาท) · ถูก ${wins.length} จาก ${all.length} โพย</span></div>
+  <div>${wins.length?wins.map(({t,c})=>`<button class="tcard" data-tk="${esc(t.id)}"><div><div class="nm">${esc(t.name)}</div><div class="meta">${c.wins.map(w=>esc(w.n)+' '+LBL[w.t]).join(', ')}</div></div><div class="amt2"><b style="color:var(--ok)">${fmt(c.prize)}</b><span class="meta">ซื้อ ${fmt(c.buy)}</span></div></button>`).join(''):'<span class="empty">ไม่มีโพยที่ถูกรางวัลในงวดนี้</span>'}</div>`;
+}
+
+/* ---------- dashboard ---------- */
+function drawDash(){
+  const r=R(),c=C(r),live=r.tickets.filter(t=>!t.cx),w=winner(r);
+  let buy=0,prize=0,winTk=0;const ty={};ORDER.forEach(t=>ty[t]={q:0,b:0,p:0});const rk={};
+  for(const t of live){const k=tkCalc(t,r);buy+=k.buy;prize+=k.prize;if(k.prize)winTk++;
+    for(const l of t.lines){const b=cost(l,c);ty[l.t].q+=l.q;ty[l.t].b+=b;if(w&&w(l))ty[l.t].p+=l.q*c[l.t].r;
+      const nn=l.t==='3tod'?srt(l.n):l.n,key=l.t+'|'+nn;const o=rk[key]||(rk[key]={t:l.t,n:nn,q:0,b:0,tk:new Set()});o.q+=l.q;o.b+=b;o.tk.add(t.id)}}
+  $('#dBuy').textContent=fmt(buy);
+  $('#dStats').innerHTML=`<button class="stat" data-go="all"><small>โพยทั้งหมด ›</small><b>${live.length}</b></button>
+    <button class="stat win" data-go="win"><small>โพยที่ถูก ›</small><b>${r.checked?winTk:'–'}</b></button>
+    <div class="stat win"><small>รางวัลรวม</small><b>${r.checked?fmt(prize):'–'}</b></div>
+    <div class="stat"><small>ยอดซื้อ − รางวัล</small><b>${r.checked?fmt(buy-prize):'–'}</b></div>`;
+  const types=ORDER.filter(t=>ty[t].q||t[0]!=='1');
+  $('#dTypes').innerHTML=types.map(t=>`<tr><td>${LBL[t]}</td><td class="r">${fmt(ty[t].q)} ${unit(t,c)}</td><td class="r"><b>${fmt(ty[t].b)}</b></td><td class="r">${r.checked?fmt(ty[t].p):'–'}</td></tr>`).join('');
+  if(!types.includes(rkType))rkType=types[0];
+  $('#rkT').innerHTML=types.map(t=>`<button class="chip" data-rk="${t}" aria-pressed="${rkType===t}">${LBL[t]}</button>`).join('');
+  const rows=Object.values(rk).filter(o=>o.t===rkType).sort((a,b)=>b.q-a.q||b.b-a.b);
+  const mx=rows[0]?rows[0].q:1,show=rkAll?rows:rows.slice(0,20);
+  $('#rk').innerHTML=show.map((o,i)=>`<tr><td>${i+1}</td><td><span class="num">${esc(o.n)}</span></td><td class="r"><b>${fmt(o.q)}</b> ${unit(o.t,c)}<div class="bar" style="width:${Math.max(6,o.q/mx*100)}%"></div></td><td class="r">${fmt(o.b)}</td><td class="r">${o.tk.size}</td></tr>`).join('');
+  $('#rkE').hidden=rows.length>0;$('#rkMore').hidden=rows.length<=20;$('#rkMore').textContent=rkAll?'ดูแค่ 20 อันดับ':'ดูทั้งหมด '+rows.length+' เลข';
+}
+
+/* ---------- settings ---------- */
+function drawSet(){
+  const r=R(),c=C(r);
+  $('#setFor').textContent='งวด '+thDate(r.date);
+  $('#cfgBox').innerHTML=ORDER.map(t=>`<div class="cfg"><h3>${LBL[t]}</h3><div class="row3">
+    <label class="field"><span>หน่วย</span><select data-c="${t}" data-k="u"><option${c[t].u==='ตัว'?' selected':''}>ตัว</option><option${c[t].u==='บาท'?' selected':''}>บาท</option></select></label>
+    <label class="field"${c[t].u==='บาท'?' hidden':''}><span>ราคาต่อตัว</span><input inputmode="decimal" data-c="${t}" data-k="p" value="${esc(c[t].p)}"></label>
+    <label class="field"><span>จ่าย${c[t].u}ละ</span><input inputmode="decimal" data-c="${t}" data-k="r" value="${esc(c[t].r)}"></label></div></div>`).join('');
+  $('#store').textContent='ข้อมูลทั้งหมดเก็บอยู่ในเครื่องนี้เท่านั้น ไม่ได้ส่งขึ้นอินเทอร์เน็ต ถ้าลบแอปออกจากหน้าโฮม หรือล้างข้อมูลเว็บไซต์ของ Safari ข้อมูลจะหายถาวร จึงควรบันทึกไฟล์สำรองเป็นประจำ (เช่น ทุกครั้งหลังตรวจผล) แล้วเก็บไว้ในแอปไฟล์หรือ iCloud Drive';
+  const ag=backupAge();$('#lastBk').textContent=ag===null?'ยังไม่เคยสำรองข้อมูล':'สำรองล่าสุด: '+(ag===0?'วันนี้':ag+' วันก่อน');
+}
+function setCfg(t,k,v){const r=R();r.cfg=C(r);r.cfg[t][k]=v;const m=C(null);m[t][k]=v;meta.cfg=m;persist(meta.cur);persist('meta')}
+
+/* ---------- render ---------- */
+function render(){
+  const ids=Object.keys(rounds).sort((a,b)=>rounds[b].date.localeCompare(rounds[a].date));
+  $('#round').innerHTML=ids.map(id=>`<option value="${esc(id)}"${id===meta.cur?' selected':''}>งวด ${esc(thDate(rounds[id].date))}${rounds[id].checked?' ✓':''}</option>`).join('');
+  document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===view));
+  for(const v of ['key','tix','chk','dash','set'])$('#v-'+v).hidden=v!==view;
+  if(!R())return;
+  if(view==='set'&&$('#cfgBox').contains(document.activeElement))return;
+  ({key:drawKey,tix:drawTix,chk:drawChk,dash:drawDash,set:drawSet})[view]();
+}
+
+/* ---------- confirm sheet ---------- */
+let mCb=null;
+function ask(t,b,cb,withDate){$('#mT').textContent=t;$('#mB').textContent=b;$('#mF').hidden=!withDate;if(withDate)$('#mDate').value=today();mCb=cb;$('#modal').classList.add('open')}
+$('#mNo').onclick=()=>$('#modal').classList.remove('open');
+$('#mOk').onclick=()=>{$('#modal').classList.remove('open');mCb&&mCb()};
+
+/* ---------- events ---------- */
+$('#kp').innerHTML=['1','2','3','4','5','6','7','8','9','bk','0','add'].map(k=>`<button data-k="${k}" class="${k==='add'?'sv':k==='bk'?'bk':''}" aria-label="${k==='bk'?'ลบ':k==='add'?'เพิ่มเลข':k}">${k==='bk'?'⌫':k==='add'?'เพิ่ม':k}</button>`).join('');
+$('#kp').onclick=e=>{const b=e.target.closest('button');if(b)press(b.dataset.k)};
+$('#disp').onclick=()=>{target='num';drawKey()};
+$('#amts').onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;const i='a'+b.dataset.a;if(target===i){amts[mode][+b.dataset.a]='';saveUi()}target=i;drawKey()};
+$('#mode').onclick=e=>{const b=e.target.closest('button');if(!b)return;mode=+b.dataset.m;num='';target='num';saveUi();drawKey()};
+$('#rev').onclick=()=>{rev=!rev;drawKey()};
+$('#tkName').oninput=e=>{draft.name=e.target.value;saveUi()};
+$('#draft').onclick=e=>{const b=e.target.closest('[data-del]');if(!b)return;draft.lines=draft.lines.filter(l=>l.i!==b.dataset.del);saveUi();drawKey()};
+$('#saveTk').onclick=saveTicket;
+$('#cancelEdit').onclick=()=>{draft={id:null,name:'',lines:[]};saveUi();drawKey()};
+document.addEventListener('keydown',e=>{if(view!=='key'||/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)||document.querySelector('.modal.open'))return;
+  if(/^[0-9]$/.test(e.key))press(e.key);else if(e.key==='Backspace')press('bk');else if(e.key==='Enter'){e.preventDefault();e.ctrlKey||e.metaKey?saveTicket():press('add')}else if(e.key==='Tab'){e.preventDefault();const o=['num','a0','a1'];target=o[(o.indexOf(target)+1)%3];drawKey()}});
+document.querySelector('nav').onclick=e=>{const b=e.target.closest('button');if(b){view=b.dataset.v;render()}};
+$('#round').onchange=e=>{meta.cur=e.target.value;persist('meta');if(draft.id)draft={id:null,name:'',lines:[]};$('#r1').value='';$('#r2').value='';render()};
+$('#addRound').onclick=()=>ask('เพิ่มงวดใหม่','เลือกวันที่ของงวด',()=>{meta.cur=newRound($('#mDate').value||today());persist('meta');$('#r1').value='';$('#r2').value='';view='key';render()},true);
+$('#tq').oninput=drawTix;
+$('#tf').onclick=e=>{const b=e.target.closest('[data-f]');if(b){tFilter=b.dataset.f;drawTix()}};
+document.querySelector('main').addEventListener('click',e=>{const b=e.target.closest('[data-tk]');if(b)showTk(b.dataset.tk);
+  const g=e.target.closest('[data-go]');if(g){tFilter=g.dataset.go;view='tix';render()}
+  const k=e.target.closest('[data-rk]');if(k){rkType=k.dataset.rk;rkAll=false;drawDash()}});
+$('#rkMore').onclick=()=>{rkAll=!rkAll;drawDash()};
+for(const [id,len] of [['#r1',6],['#r2',2]])$(id).oninput=e=>{e.target.value=e.target.value.replace(/\D/g,'').slice(0,len);drawChk()};
+$('#doChk').onclick=()=>{const v1=$('#r1').value,v2=$('#r2').value;
+  if(v1.length!==6||v2.length!==2){warn('ใส่รางวัลที่ 1 ให้ครบ 6 หลัก และ 2 ตัวล่างให้ครบ 2 หลัก');return}
+  warn('');const r=R();r.r1=v1;r.r2=v2;r.checked=true;if(draft.id)draft={id:null,name:'',lines:[]};persist(meta.cur);render()};
+$('#unChk').onclick=()=>ask('ยกเลิกการตรวจผล?','โพยในงวดนี้จะกลับมาแก้ไขได้ และต้องกดตรวจผลใหม่อีกครั้ง',()=>{R().checked=false;persist(meta.cur);render()});
+$('#cfgBox').addEventListener('change',e=>{const el=e.target;if(el.dataset.k==='u'){setCfg(el.dataset.c,'u',el.value);el.blur();drawSet()}});
+$('#cfgBox').addEventListener('input',e=>{const el=e.target;if(el.tagName!=='INPUT')return;el.value=el.value.replace(/[^\d.]/g,'');setCfg(el.dataset.c,el.dataset.k,Number(el.value)||0)});
+const backup=()=>JSON.stringify({app:'kl',v:2,rounds,cfg:meta.cfg});
+const csv=()=>{const r=R(),c=C(r),w=winner(r);return '﻿งวด,โพย,สถานะ,เลข,ประเภท,จำนวน,หน่วย,ราคา,รางวัล\n'+r.tickets.flatMap(t=>t.lines.map(l=>[r.date,'"'+t.name.replace(/"/g,'""')+'"',t.cx?'ยกเลิก':'',l.n,LBL[l.t],l.q,unit(l.t,c),cost(l,c),w&&!t.cx&&w(l)?l.q*c[l.t].r:0].join(','))).join('\n')};
+async function dl(name,data,type,btn,isBk){const o=btn.textContent;let r='';try{r=await saveFile(name,data,type)}catch(e){}
+  if(r==='ok'){btn.textContent='บันทึกแล้ว ✓';if(isBk){markBackup();warn('');drawSet()}}else if(r!=='cancel'){$('#imp').value=data;btn.textContent='บันทึกไฟล์ไม่ได้ ข้อมูลอยู่ในช่องด้านล่าง'}
+  setTimeout(()=>btn.textContent=o,3000)}
+$('#dlJson').onclick=e=>dl('kheylek-backup-'+today()+'.json',backup(),'application/json',e.target,true);
+$('#dlCsv').onclick=e=>dl('kheylek-'+R().date+'.csv',csv(),'text/csv',e.target);
+$('#cpJson').onclick=async e=>{const b=e.target,o=b.textContent;try{await navigator.clipboard.writeText(backup());b.textContent='คัดลอกแล้ว ✓';markBackup();warn('');drawSet()}catch(er){$('#imp').value=backup();b.textContent='ข้อมูลอยู่ในช่องด้านล่าง'}setTimeout(()=>b.textContent=o,2500)};
+$('#impFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{$('#imp').value=await f.text();doImport()}catch(er){warn('อ่านไฟล์ไม่ได้')}e.target.value=''};
+function doImport(){
+  let d;try{d=JSON.parse($('#imp').value)}catch(e){warn('ข้อมูลที่วางไม่ถูกต้อง');return}
+  if(!d||typeof d.rounds!=='object'){warn('ข้อมูลที่วางไม่ใช่ข้อมูลสำรองของแอปนี้');return}
+  let n=0;const wasEmpty=!Object.values(rounds).some(r=>r.tickets.length);
+  if(wasEmpty&&d.cfg&&typeof d.cfg==='object'){const m=C(null);for(const t of ORDER)if(d.cfg[t])m[t]={...m[t],...d.cfg[t]};meta.cfg=m}
+  for(const [id,raw] of Object.entries(d.rounds)){
+    if(!/^r\d{8}$/.test(id)||!raw)continue;
+    const r=migrate(raw);const cur=rounds[id]||(rounds[id]={date:String(r.date),tickets:[],r1:'',r2:'',checked:false,cfg:r.cfg||clone(meta.cfg)});
+    const have=new Set(cur.tickets.map(t=>t.id));
+    for(const t of r.tickets||[]){if(!t||have.has(t.id)||!Array.isArray(t.lines))continue;
+      cur.tickets.push({id:String(t.id),name:String(t.name||'โพย').slice(0,40),ts:Number(t.ts)||0,cx:!!t.cx,lines:t.lines.filter(l=>l&&LBL[l.t]&&/^\d{1,3}$/.test(l.n)).map(l=>({i:String(l.i||uid()),n:l.n,t:l.t,q:Number(l.q)||0}))});n++}
+    const fresh=!cur.r1&&!cur.r2;if(!cur.r1&&/^\d{6}$/.test(r.r1))cur.r1=r.r1;if(!cur.r2&&/^\d{2}$/.test(r.r2))cur.r2=r.r2;if(fresh&&r.checked&&cur.r1.length===6&&cur.r2.length===2)cur.checked=true;
+    persist(id);
+  }
+  $('#imp').value='';warn('');render();$('#doImp').textContent='นำเข้าแล้ว '+n+' โพย';setTimeout(()=>$('#doImp').textContent='นำเข้า (รวมกับข้อมูลเดิม)',3000);
+  if(wasEmpty&&n){const ids=Object.keys(rounds).filter(k=>rounds[k].tickets.length).sort((a,b)=>rounds[b].date.localeCompare(rounds[a].date));if(ids[0]){meta.cur=ids[0];for(const k of Object.keys(rounds))if(!rounds[k].tickets.length&&k!==meta.cur)delete rounds[k]}}
+  localSave();render();
+}
+$('#doImp').onclick=doImport;
+$('#delRound').onclick=()=>ask('ลบงวด '+thDate(R().date)+' ?','โพยทั้งหมด '+R().tickets.length+' ใบในงวดนี้จะหายไป ควรบันทึกไฟล์สำรองไว้ก่อน',()=>{const id=meta.cur;delete rounds[id];persist(id);ensureRound(true);persist('meta');render()});
+
+initStore();
+if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
